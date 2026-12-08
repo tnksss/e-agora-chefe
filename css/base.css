@@ -1,0 +1,101 @@
+:root {
+  --bg: #0f172a;
+  --card: #1e293b;
+  --accent: #f59e0b;
+  --danger: #ef4444;
+  --success: #10b981;
+  --primary: #6366f1;
+  --text: #f8fafc;
+  --muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  font-family: system-ui, -apple-system, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  padding: 16px;
+}
+
+.container {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin: 0;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+
+.icon-btn {
+  background: var(--card);
+  border: 1px solid #334155;
+  color: var(--text);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tabs, .controls {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pill {
+  flex: 1;
+  padding: 8px 8px;
+  border-radius: 10px;
+  border: 1px solid #334155;
+  background: var(--card);
+  color: var(--muted);
+  font-weight: 600;
+  font-size: 0.82rem;
+  cursor: pointer;
+  text-align: center;
+  transition: 0.15s;
+  white-space: nowrap;
+}
+
+.pill.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
+
+.stats {
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.global-counter {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid #1e293b;
+}

@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>E Agora, Chefe?</title>
+  <meta name="description" content="Jogo rápido de improviso e raciocínio sob pressão para famílias e amigos! 120 desafios, modo solo, multiplayer até 5 jogadores e modo Alerta Real." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="⚡ E Agora, Chefe? — Jogo de Raciocínio Rápido" />
+  <meta property="og:description" content="Você consegue pensar rápido antes do tempo zerar? Jogue em família no mesmo celular ou online com até 5 amigos!" />
+  <meta property="og:image" content="https://em-content.zobj.net/source/apple/391/high-voltage_26a1.png" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23f59e0b'/><text x='50' y='68' font-size='55' text-anchor='middle'>⚡</text></svg>" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/components.css" />
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚡ E Agora, Chefe?</h1>
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="shareAppBtn" style="border-color:#10b981; color:#6ee7b7;">📤 Indicar</button>
+        <button class="icon-btn" id="soundBtn">🔊 Som</button>
+      </div>
+    </header>
+
+    <details class="guide" id="howToPlay" open>
+      <summary>📖 Como Jogar (Até 5 Jogadores)</summary>
+      <div class="guide-body">
+        <div class="guide-step">
+          <span class="step-num">1</span>
+          <div><strong>Leitura Relâmpago (6s):</strong> Você tem 6s para ler antes da barra de energia começar a cair sozinha!</div>
+        </div>
+        <div class="guide-step">
+          <span class="step-num">2</span>
+          <div><strong>Complicação Aleatória:</strong> O imprevisto cai de surpresa para <strong>qualquer jogador (menos o Chefe)</strong>!</div>
+        </div>
+        <div class="guide-step">
+          <span class="step-num">3</span>
+          <div><strong>Bomba-Relógio:</strong> Fique de olho na barra ficando vermelha e na vibração nos últimos 3 segundos!</div>
+        </div>
+        <div class="golden-rule">
+          💡 <strong>Regra de Ouro:</strong> Não existe resposta certa! O objetivo é pensar rápido e não travar.
+        </div>
+      </div>
+    </details>
+
+    <div class="tabs">
+      <button class="pill active" id="modeSolo">🎯 Solo</button>
+      <button class="pill" id="modeDuo">📱 Mesmo Celular</button>
+      <button class="pill" id="modeOnline">🌐 Online (2-5)</button>
+    </div>
+
+    <div class="online-box" id="onlineBox">
+      <div id="onlineSetup">
+        <input type="text" id="myOnlineNameInput" class="code-input" style="font-size:0.95rem; letter-spacing:0; text-transform:none; margin-bottom:8px; width:100%;" placeholder="Seu nome (ex: Pai, Mãe, Filha)" />
+        <button class="btn btn-start" id="createRoomBtn" style="margin-bottom: 8px;">📡 Criar Sala (Chefe Inicial)</button>
+        <div class="join-row">
+          <input type="text" id="joinCodeInput" class="code-input" placeholder="CÓDIGO (EX: A7K9)" maxlength="6" />
+          <button class="btn btn-go" id="joinRoomBtn" style="width: auto; padding: 12px 18px;">Entrar</button>
+        </div>
+      </div>
+      <div id="onlineConnected" style="display: none;">
+        <div class="room-status" id="roomStatusText">Conectando...</div>
+        <div class="btn-row" style="margin-top: 10px;">
+          <button class="btn btn-done" id="shareWhatsBtn" style="padding: 10px; font-size: 0.9rem;">📲 Convidar no WhatsApp</button>
+          <button class="btn btn-twist" id="leaveRoomBtn" style="padding: 10px; font-size: 0.9rem; width: auto;">🚪 Sair</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="scoreboard-wrapper" id="scoreboardWrapper" style="display: none;">
+      <div class="players-grid" id="playersGrid"></div>
+      <div class="local-player-controls" id="localPlayerControls">
+        <button class="power-btn" id="addPlayerBtn">+ Adicionar Jogador (Máx 5)</button>
+        <button class="power-btn" id="removePlayerBtn">- Remover</button>
+      </div>
+    </div>
+
+    <div class="controls" id="timeControls">
+      <button class="pill active" data-time="10">10s Leve</button>
+      <button class="pill" data-time="7">7s Médio</button>
+      <button class="pill" data-time="5">5s Insano</button>
+    </div>
+
+    <div class="controls" id="catControls">
+      <button class="pill active" data-cat="Todos">Todos (Leve)</button>
+      <button class="pill" data-cat="Escola">Escola</button>
+      <button class="pill" data-cat="Amizade">Amizade</button>
+      <button class="pill" data-cat="Aventuras">Aventuras</button>
+      <button class="pill" data-cat="Família">Família</button>
+      <button class="pill" data-cat="Redes & Tecnologia">Redes</button>
+      <button class="pill" data-cat="Alerta Real" style="border-color:#ef4444; color:#fca5a5;">🛡️ Alerta Real</button>
+      <button class="pill" data-cat="TodosComAlerta" style="border-color:#f59e0b; color:#fde68a;">⚡ Todos + Alerta</button>
+    </div>
+
+    <div class="card">
+      <div class="card-meta">
+        <span class="tag" id="cardCat">Pronto?</span>
+        <span class="tag" id="stageTag">Aguardando</span>
+      </div>
+
+      <div class="target-banner" id="targetBanner" style="display: none;"></div>
+
+      <div class="timer-container" id="timerContainer">
+        <div class="timer-text" id="timerDisplay">--</div>
+        <div class="energy-track">
+          <div class="energy-fill" id="energyFill" style="width: 100%;"></div>
+        </div>
+      </div>
+
+      <div class="scenario-text" id="scenarioText">
+        Escolha o modo acima e toque em "Sortear Desafio" para começar!
+      </div>
+
+      <div class="twist-box" id="twistBox">
+        <div class="twist-title" id="twistTitle">⚡ Complicação!</div>
+        <div class="twist-content" id="twistText"></div>
+      </div>
+
+      <div class="tip-box" id="tipBox">
+        <div class="tip-title">🛡️ Conduta Recomendada (Resposta Certa)</div>
+        <div class="tip-content" id="tipText"></div>
+      </div>
+
+      <div id="actionArea">
+        <button class="btn btn-start" id="startBtn">🎲 Sortear Desafio</button>
+      </div>
+
+      <div class="powerups">
+        <button class="power-btn" id="plusTimeBtn" disabled>⏱️ +3s Respiro</button>
+        <button class="power-btn" id="skipBtn" disabled>⏭️ Pular Carta</button>
+      </div>
+    </div>
+
+    <div class="stats" id="statsBar">Combo: 0 🔥 | XP: 0 (Estagiário)</div>
+    <div class="global-counter" id="globalCounter">👀 Acessos: -- | 🎮 Partidas: --</div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
