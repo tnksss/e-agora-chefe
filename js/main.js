@@ -2,7 +2,7 @@ import { RECREATIVOS_CARDS } from '../data/cards-recreativos.js';
 import { ALERTA_CARDS } from '../data/cards-alerta.js';
 import {
   state, STORAGE_KEY, MAX_PLAYERS,
-  amIChief, pickRandomNonChief, saveSession, clearSession
+  amIChief, pickRandomNonChief, saveSession, clearSession, isSessionExpired
 } from './state.js';
 import { beep, trackVisit, trackGameStarted } from './utils.js';
 import { updateEnergyBar, startAutoReadingCountdown, startResponseTimer } from './timer.js';
@@ -295,10 +295,40 @@ const networkHandlers = {
     updateEnergyBar(state.timeLeft, state.maxTime, false);
     document.getElementById('timerDisplay').textContent = `${state.timeLeft}s`;
     document.getElementById('plusTimeBtn').disabled = true;
+  },
+  onRemoteRoomClosed: () => {
+    alert('👑 O anfitrião encerrou a sala.');
+    leaveRoom(false);
+  },
+  onRemoteResetGame: () => {
+    resetScoresOnly(false);
   }
 };
 
-function leaveRoom() {
+function resetScoresOnly(broadcast = true) {
+  clearInterval(state.timerInt);
+  state.players.forEach(p => { p.score = 0; });
+  state.chiefIdx = 0;
+  state.challengerIdx = state.players.length > 1 ? 1 : 0;
+  state.stage = 'idle';
+  state.currentCard = null;
+  document.getElementById('twistBox').classList.remove('visible');
+  document.getElementById('tipBox').classList.remove('visible');
+  document.getElementById('targetBanner').style.display = 'none';
+  document.getElementById('cardCat').textContent = 'Pronto?';
+  document.getElementById('stageTag').textContent = 'Nova Partida';
+  document.getElementById('timerContainer').className = 'timer-container';
+  document.getElementById('timerDisplay').textContent = '--';
+  updateEnergyBar(100, 100, false);
+  document.getElementById('scenarioText').textContent = 'Placar zerado! Pronto para uma nova rodada.';
+  renderScoreboard(syncNameCallback);
+  renderIdleAction(nextCard);
+  saveSession();
+  if (broadcast) sendSync({ type: 'RESET_GAME' });
+}
+
+function leaveRoom(broadcastHostClose = true) {
+  if (broadcastHostClose && state.isHost) sendSync({ type: 'ROOM_CLOSED' });
   clearInterval(state.timerInt);
   disconnectBroker();
   window.history.replaceState({}, document.title, window.location.pathname);
@@ -377,7 +407,8 @@ document.getElementById('joinRoomBtn').onclick = () => {
   if (code) connectToBroker(code, false, false, networkHandlers);
 };
 
-document.getElementById('leaveRoomBtn').onclick = leaveRoom;
+document.getElementById('leaveRoomBtn').onclick = () => leaveRoom(true);
+document.getElementById('resetGameBtn').onclick = () => resetScoresOnly(true);
 
 document.getElementById('shareWhatsBtn').onclick = () => {
   const url = `${window.location.origin}${window.location.pathname}?sala=${state.roomCode}`;
@@ -425,6 +456,14 @@ function initSession() {
   if (savedRaw) {
     try {
       const saved = JSON.parse(savedRaw);
+      if (isSessionExpired(saved)) {
+        clearSession();
+        if (urlSala) {
+          setMode('online');
+          document.getElementById('joinCodeInput').value = urlSala.toUpperCase();
+        }
+        return;
+      }
       if (urlSala && urlSala.toUpperCase() !== saved.roomCode) {
         setMode('online');
         document.getElementById('joinCodeInput').value = urlSala.toUpperCase();

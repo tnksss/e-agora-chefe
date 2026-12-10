@@ -1,9 +1,10 @@
 export const STORAGE_KEY = 'e_agora_chefe_session_v5';
+export const SESSION_TTL_MS = 2 * 60 * 60 * 1000; // Expira automaticamente após 2 horas sem atividade
 export const READING_SECONDS = 6;
 export const MAX_PLAYERS = 5;
 
 export const state = {
-  mode: 'solo', // 'solo' | 'duo' | 'online'
+  mode: 'solo',
   baseTime: 10,
   selectedCat: 'Todos',
   soundOn: true,
@@ -51,6 +52,7 @@ export function pickRandomNonChief(preferDifferentFromIdx = -1) {
 
 export function saveSession() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify({
+    lastActivity: Date.now(),
     mode: state.mode,
     roomCode: state.roomCode,
     isHost: state.isHost,
@@ -63,6 +65,11 @@ export function saveSession() {
     currentCard: state.currentCard,
     stage: state.stage
   }));
+}
+
+export function isSessionExpired(savedData) {
+  if (!savedData || !savedData.lastActivity) return true;
+  return (Date.now() - savedData.lastActivity) > SESSION_TTL_MS;
 }
 
 export function clearSession() {

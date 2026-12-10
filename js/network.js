@@ -125,6 +125,10 @@ export function connectToBroker(code, isHost, isReconnect = false, handlers = {}
       handlers.onRemoteJudge(data.pts);
     } else if (data.type === 'PLUS_TIME' && handlers.onRemotePlusTime) {
       handlers.onRemotePlusTime();
+    } else if (data.type === 'ROOM_CLOSED' && handlers.onRemoteRoomClosed) {
+      handlers.onRemoteRoomClosed();
+    } else if (data.type === 'RESET_GAME' && handlers.onRemoteResetGame) {
+      handlers.onRemoteResetGame();
     }
   });
 }
